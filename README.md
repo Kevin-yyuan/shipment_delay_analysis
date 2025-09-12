@@ -10,14 +10,18 @@ This project aims to predict whether a shipment will be delayed based on histori
 
 ## Files
 
-- `generate_dataset.py`: A Python script to generate the initial sample dataset (`shipment_data.csv`).
+- `generate_dataset.py`: A Python script to generate the initial sample datasets (`shipment_data.csv` and `upcoming_shipments.csv`).
+- `shipment_data.csv`: The historical shipment data.
+- `upcoming_shipments.csv`: A dataset of upcoming shipments to be used for prediction.
 - `Shipment_Analysis.ipynb`: A Jupyter Notebook containing the complete analysis, from data preparation to prediction and visualization.
 - `src/train.py`: A script to train the machine learning models.
 - `src/predict.py`: A script that contains the prediction logic.
 - `src/main.py`: A FastAPI application that exposes the prediction logic via a web API.
+- `src/app.py`: A Streamlit web application that provides a UI for the API.
 - `models/`: A directory where the trained models are stored.
 - `requirements.txt`: A file listing the Python dependencies for this project.
 - `.gitignore`: A file specifying which files and directories to ignore in version control.
+- `Dockerfile`: A file to containerize the FastAPI application.
 
 ## How to Run
 
@@ -27,7 +31,7 @@ This project aims to predict whether a shipment will be delayed based on histori
     pip install -r requirements.txt
     ```
 
-2.  **Generate the dataset:**
+2.  **Generate the datasets:**
 
     ```bash
     python generate_dataset.py
@@ -39,55 +43,32 @@ This project aims to predict whether a shipment will be delayed based on histori
     python src/train.py
     ```
 
-4.  **Run the API:**
+4.  **Run the API and UI:**
 
+    In one terminal, run the API:
     ```bash
     uvicorn src.main:app --reload
     ```
 
-5.  **Run the UI:**
-
-    In a new terminal, run:
+    In another terminal, run the UI:
     ```bash
     streamlit run src/app.py
     ```
 
-## API Usage
+## Containerization (Optional)
 
-Once the API is running, you can interact with it in two ways:
+This project includes a `Dockerfile` to containerize the FastAPI application.
 
-### 1. Interactive API Docs
+1.  **Build the Docker image:**
 
-FastAPI provides interactive documentation. Open your web browser and go to:
+    ```bash
+    docker build -t shipment-delay-api .
+    ```
 
-[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+2.  **Run the Docker container:**
 
-You can use this interface to send test requests to the `/predict` endpoint.
+    ```bash
+    docker run -p 8000:8000 shipment-delay-api
+    ```
 
-### 2. Using `curl`
-
-You can also send a POST request from your terminal. Here is an example for a single prediction:
-
-```bash
-curl -X POST "http://127.0.0.1:8000/predict" -H "Content-Type: application/json" -d '{
-  "Shipment_ID": "SH9999",
-  "Origin_City": "Los Angeles",
-  "Origin_State": "CA",
-  "Destination_City": "New York",
-  "Destination_State": "NY",
-  "Carrier_Name": "Carrier A",
-  "Customer_Name": "Customer 1",
-  "Planned_Pickup_Date": "2024-01-15",
-  "Planned_Delivery_Date": "2024-01-20",
-  "Total_Weight": 5000,
-  "Pallet_Count": 5,
-  "Freight_Class": 60,
-  "Distance_Miles": 2800
-}'
-```
-
-And here is an example for uploading a file:
-
-```bash
-curl -X POST "http://127.0.0.1:8000/predict_file" -H "Content-Type: multipart/form-data" -F "file=@upcoming_shipments_predictions.csv"
-```
+Once the container is running, the API will be accessible at [http://localhost:8000](http://localhost:8000).

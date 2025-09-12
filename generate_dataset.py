@@ -1,11 +1,11 @@
-
 import pandas as pd
 import numpy as np
 import random
 from datetime import datetime, timedelta
 
 # Configuration
-NUM_ROWS = 1000
+NUM_HISTORICAL_ROWS = 1000
+NUM_UPCOMING_ROWS = 50
 CITIES = {
     "CA": ["Los Angeles", "San Francisco", "San Diego"],
     "TX": ["Houston", "Dallas", "Austin"],
@@ -19,45 +19,70 @@ CARRIERS = ["Carrier A", "Carrier B", "Carrier C", "Carrier D"]
 CUSTOMERS = [f"Customer {i}" for i in range(1, 21)]
 FREIGHT_CLASSES = [50, 55, 60, 65, 70, 77.5, 85, 92.5, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500]
 
-# Generate data
-data = {
-    "Shipment_ID": [f"SH{1000 + i}" for i in range(NUM_ROWS)],
-    "Origin_State": [random.choice(STATES) for _ in range(NUM_ROWS)],
-    "Destination_State": [random.choice(STATES) for _ in range(NUM_ROWS)],
-    "Carrier_Name": [random.choice(CARRIERS) for _ in range(NUM_ROWS)],
-    "Customer_Name": [random.choice(CUSTOMERS) for _ in range(NUM_ROWS)],
-    "Total_Weight": np.random.randint(1000, 20000, size=NUM_ROWS),
-    "Pallet_Count": np.random.randint(1, 20, size=NUM_ROWS),
-    "Freight_Class": [random.choice(FREIGHT_CLASSES) for _ in range(NUM_ROWS)],
-    "Distance_Miles": np.random.randint(100, 3000, size=NUM_ROWS),
-}
+def generate_historical_data():
+    """Generates a DataFrame of historical shipment data."""
+    data = {
+        "Shipment_ID": [f"SH{1000 + i}" for i in range(NUM_HISTORICAL_ROWS)],
+        "Origin_State": [random.choice(STATES) for _ in range(NUM_HISTORICAL_ROWS)],
+        "Destination_State": [random.choice(STATES) for _ in range(NUM_HISTORICAL_ROWS)],
+        "Carrier_Name": [random.choice(CARRIERS) for _ in range(NUM_HISTORICAL_ROWS)],
+        "Customer_Name": [random.choice(CUSTOMERS) for _ in range(NUM_HISTORICAL_ROWS)],
+        "Total_Weight": np.random.randint(1000, 20000, size=NUM_HISTORICAL_ROWS),
+        "Pallet_Count": np.random.randint(1, 20, size=NUM_HISTORICAL_ROWS),
+        "Freight_Class": [random.choice(FREIGHT_CLASSES) for _ in range(NUM_HISTORICAL_ROWS)],
+        "Distance_Miles": np.random.randint(100, 3000, size=NUM_HISTORICAL_ROWS),
+    }
 
-# Add cities based on states
-data["Origin_City"] = [random.choice(CITIES[state]) for state in data["Origin_State"]]
-data["Destination_City"] = [random.choice(CITIES[state]) for state in data["Destination_State"]]
+    data["Origin_City"] = [random.choice(CITIES[state]) for state in data["Origin_State"]]
+    data["Destination_City"] = [random.choice(CITIES[state]) for state in data["Destination_State"]]
 
+    start_date = datetime(2023, 1, 1)
+    planned_pickup_dates = [start_date + timedelta(days=random.randint(0, 365)) for _ in range(NUM_HISTORICAL_ROWS)]
+    data["Planned_Pickup_Date"] = [d.strftime("%Y-%m-%d") for d in planned_pickup_dates]
 
-# Generate dates
-start_date = datetime(2023, 1, 1)
-planned_pickup_dates = [start_date + timedelta(days=random.randint(0, 365)) for _ in range(NUM_ROWS)]
-data["Planned_Pickup_Date"] = [d.strftime("%Y-%m-%d") for d in planned_pickup_dates]
+    planned_transit_days = [random.randint(1, 10) for _ in range(NUM_HISTORICAL_ROWS)]
+    planned_delivery_dates = [planned_pickup_dates[i] + timedelta(days=planned_transit_days[i]) for i in range(NUM_HISTORICAL_ROWS)]
+    data["Planned_Delivery_Date"] = [d.strftime("%Y-%m-%d") for d in planned_delivery_dates]
 
-planned_transit_days = [random.randint(1, 10) for _ in range(NUM_ROWS)]
-planned_delivery_dates = [planned_pickup_dates[i] + timedelta(days=planned_transit_days[i]) for i in range(NUM_ROWS)]
-data["Planned_Delivery_Date"] = [d.strftime("%Y-%m-%d") for d in planned_delivery_dates]
+    actual_delivery_dates = []
+    for i in range(NUM_HISTORICAL_ROWS):
+        delay = timedelta(days=random.choice([0, 0, 0, 1, 2, 3, -1]))
+        actual_delivery_dates.append(planned_delivery_dates[i] + delay)
+    data["Actual_Delivery_Date"] = [d.strftime("%Y-%m-%d") for d in actual_delivery_dates]
 
-# Introduce delays for some shipments
-actual_delivery_dates = []
-for i in range(NUM_ROWS):
-    delay = timedelta(days=random.choice([0, 0, 0, 1, 2, 3, -1])) # 3/7 chance of delay, 1/7 chance of early
-    actual_delivery_dates.append(planned_delivery_dates[i] + delay)
-data["Actual_Delivery_Date"] = [d.strftime("%Y-%m-%d") for d in actual_delivery_dates]
+    return pd.DataFrame(data)
 
+def generate_upcoming_data():
+    """Generates a DataFrame of upcoming shipment data."""
+    data = {
+        "Shipment_ID": [f"SH{2000 + i}" for i in range(NUM_UPCOMING_ROWS)],
+        "Origin_State": [random.choice(STATES) for _ in range(NUM_UPCOMING_ROWS)],
+        "Destination_State": [random.choice(STATES) for _ in range(NUM_UPCOMING_ROWS)],
+        "Carrier_Name": [random.choice(CARRIERS) for _ in range(NUM_UPCOMING_ROWS)],
+        "Customer_Name": [random.choice(CUSTOMERS) for _ in range(NUM_UPCOMING_ROWS)],
+        "Total_Weight": np.random.randint(1000, 20000, size=NUM_UPCOMING_ROWS),
+        "Pallet_Count": np.random.randint(1, 20, size=NUM_UPCOMING_ROWS),
+        "Freight_Class": [random.choice(FREIGHT_CLASSES) for _ in range(NUM_UPCOMING_ROWS)],
+        "Distance_Miles": np.random.randint(100, 3000, size=NUM_UPCOMING_ROWS),
+    }
 
-# Create DataFrame
-df = pd.DataFrame(data)
+    data["Origin_City"] = [random.choice(CITIES[state]) for state in data["Origin_State"]]
+    data["Destination_City"] = [random.choice(CITIES[state]) for state in data["Destination_State"]]
 
-# Save to CSV
-df.to_csv("shipment_data.csv", index=False)
+    start_date = datetime.now() + timedelta(days=1)
+    planned_pickup_dates = [start_date + timedelta(days=random.randint(0, 30)) for _ in range(NUM_UPCOMING_ROWS)]
+    data["Planned_Pickup_Date"] = [d.strftime("%Y-%m-%d") for d in planned_pickup_dates]
 
-print("Sample dataset 'shipment_data.csv' created successfully.")
+    planned_transit_days = [random.randint(1, 10) for _ in range(NUM_UPCOMING_ROWS)]
+    data["Planned_Delivery_Date"] = [(planned_pickup_dates[i] + timedelta(days=planned_transit_days[i])).strftime("%Y-%m-%d") for i in range(NUM_UPCOMING_ROWS)]
+
+    return pd.DataFrame(data)
+
+if __name__ == "__main__":
+    historical_df = generate_historical_data()
+    historical_df.to_csv("shipment_data.csv", index=False)
+    print("Sample dataset 'shipment_data.csv' created successfully.")
+
+    upcoming_df = generate_upcoming_data()
+    upcoming_df.to_csv("upcoming_shipments.csv", index=False)
+    print("Sample dataset 'upcoming_shipments.csv' created successfully.")
