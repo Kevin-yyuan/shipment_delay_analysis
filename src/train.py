@@ -1,10 +1,10 @@
-
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import OneHotEncoder
 import joblib
+import holidays
 
 def train_model():
     """Trains the model and saves the model and encoder."""
@@ -20,13 +20,6 @@ def train_model():
     # Create the Target Variable (Is_Late)
     df['Is_Late'] = (df['Actual_Delivery_Date'] > df['Planned_Delivery_Date']).astype(int)
 
-    import holidays
-
-# ... (imports)
-
-def train_model():
-    # ... (data loading)
-
     # Feature Engineering
     df['Planned_Transit_Days'] = (df['Planned_Delivery_Date'] - df['Planned_Pickup_Date']).dt.days
     df['Day_of_Week_Pickup'] = df['Planned_Pickup_Date'].dt.day_name()
@@ -40,7 +33,6 @@ def train_model():
 
     # Select features and target
     features = ['Carrier_Name', 'Route', 'Day_of_Week_Pickup', 'Total_Weight', 'Pallet_Count', 'Freight_Class', 'Distance_Miles', 'Planned_Transit_Days', 'Month_of_Pickup', 'Is_Holiday_Season', 'Is_Holiday']
-    # ... (rest of the script)
     target = 'Is_Late'
 
     X = df[features]
