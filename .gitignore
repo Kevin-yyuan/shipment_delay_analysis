@@ -1,0 +1,16 @@
+# Data files
+shipment_data.csv
+shipment_data_prepared.csv
+upcoming_shipments_predictions.csv
+
+# Model files
+logistic_regression_model.joblib
+one_hot_encoder.joblib
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Python cache
+__pycache__/
+
+
