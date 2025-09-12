@@ -7,3 +7,4 @@ joblib
 holidays
 fastapi
 uvicorn
+streamlit

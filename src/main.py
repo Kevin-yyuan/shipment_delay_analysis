@@ -7,6 +7,7 @@ import io
 
 app = FastAPI()
 
+
 class Shipment(BaseModel):
     Shipment_ID: str
     Origin_City: str
@@ -22,6 +23,7 @@ class Shipment(BaseModel):
     Freight_Class: float
     Distance_Miles: int
 
+
 @app.post("/predict")
 def predict(shipment: Shipment):
     """Accepts shipment data and returns delay predictions."""
@@ -29,12 +31,15 @@ def predict(shipment: Shipment):
     predictions_df = predict_from_df(df)
     return predictions_df.to_dict(orient='records')[0]
 
+
 @app.post("/predict_file")
 def predict_file(file: UploadFile = File(...)):
     """Accepts a CSV file of shipments and returns predictions."""
-    df = pd.read_csv(io.StringIO(str(file.file.read(), 'utf-8')), encoding='utf-8')
+    df = pd.read_csv(io.StringIO(
+        str(file.file.read(), 'utf-8')), encoding='utf-8')
     predictions_df = predict_from_df(df)
     return predictions_df.to_dict(orient='records')
+
 
 @app.get("/")
 def read_root():

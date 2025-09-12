@@ -45,6 +45,13 @@ This project aims to predict whether a shipment will be delayed based on histori
     uvicorn src.main:app --reload
     ```
 
+5.  **Run the UI:**
+
+    In a new terminal, run:
+    ```bash
+    streamlit run src/app.py
+    ```
+
 ## API Usage
 
 Once the API is running, you can interact with it in two ways:
