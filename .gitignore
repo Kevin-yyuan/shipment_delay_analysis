@@ -2,6 +2,7 @@
 shipment_data.csv
 shipment_data_prepared.csv
 upcoming_shipments_predictions.csv
+upcoming_shipments.csv
 predictions.csv
 
 # Model files
