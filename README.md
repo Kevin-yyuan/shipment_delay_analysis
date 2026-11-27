@@ -1,74 +1,32 @@
-# Predictive Shipment Delay Analysis
+# Shipment delay prediction
 
-This project aims to predict whether a shipment will be delayed based on historical shipment data. The analysis is performed in a Jupyter Notebook (`Shipment_Analysis.ipynb`) and the prediction logic is exposed via a FastAPI application.
+**Predicts whether a shipment will arrive late and serves the prediction through an API, so customer service can warn customers first. On held-out shipments the models rank late shipments modestly (ROC AUC 0.65).**
 
-## Business Value
+[![License: MIT](https://img.shields.io/badge/license-MIT-teal.svg)](LICENSE) · [On kevinyy.com](https://www.kevinyy.com/#p-shipment-delay)
 
-- **Proactive Customer Service**: Notify customers of potential delays in advance.
-- **Improved Resource Planning**: Allocate resources more effectively to mitigate predicted delays.
-- **Performance Tracking**: Identify carriers, routes, or warehouses that consistently contribute to delays.
+## What it shows
+- **The problem:** customers hear about late deliveries after the fact.
+- **The approach:** features from the plan (carrier, route, distance, transit days, pickup month and holidays), logistic regression and random forest, a FastAPI endpoint for single shipments or a CSV, and a Streamlit front end.
+- **The result:** on a 20% holdout (200 shipments, 34% late), logistic regression reaches ROC AUC 0.656 and random forest 0.646. At a 0.5 cut-off the random forest is right 58% of the time it predicts late and catches 34% of late shipments.
 
-## Files
+## Run it
+```bash
+uv venv && uv pip install -r requirements.txt
+uv run python generate_dataset.py && uv run python src/train.py
+uv run uvicorn src.main:app --reload     # POST /predict or /predict_file
+```
+`uv run streamlit run src/app.py` opens the front end. A `Dockerfile` packages the API.
 
-- `generate_dataset.py`: A Python script to generate the initial sample datasets (`shipment_data.csv` and `upcoming_shipments.csv`).
-- `shipment_data.csv`: The historical shipment data.
-- `upcoming_shipments.csv`: A dataset of upcoming shipments to be used for prediction.
-- `Shipment_Analysis.ipynb`: A Jupyter Notebook containing the complete analysis, from data preparation to prediction and visualization.
-- `src/train.py`: A script to train the machine learning models.
-- `src/predict.py`: A script that contains the prediction logic.
-- `src/main.py`: A FastAPI application that exposes the prediction logic via a web API.
-- `src/app.py`: A Streamlit web application that provides a UI for the API.
-- `models/`: A directory where the trained models are stored.
-- `requirements.txt`: A file listing the Python dependencies for this project.
-- `.gitignore`: A file specifying which files and directories to ignore in version control.
-- `Dockerfile`: A file to containerize the FastAPI application.
+## How it works
+1. `generate_dataset.py` writes 1,000 historical and 50 upcoming shipments (seeded).
+2. `src/train.py` builds the features, one-hot encodes carrier, route and weekday, trains both models, reports holdout metrics against an "always on time" baseline, and saves everything to `models/`.
+3. `src/predict.py` scores new shipments; `src/main.py` exposes it over FastAPI.
 
-## How to Run
+## Data
+Synthetic. Late odds rise with distance, in December and with tight transit plans, and differ by carrier.
 
-1.  **Install dependencies:**
+## Limits and next steps
+- **Modest signal, small data.** 1,000 shipments over 36 routes leaves few examples per route.
+- **Re-checked 2026-11-27:** the first version drew delays at random, so no model could learn them, and training crashed on a fresh clone because `models/` didn't exist. Both are fixed.
 
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-2.  **Generate the datasets:**
-
-    ```bash
-    python generate_dataset.py
-    ```
-
-3.  **Train the models:**
-
-    ```bash
-    python src/train.py
-    ```
-
-4.  **Run the API and UI:**
-
-    In one terminal, run the API:
-    ```bash
-    uvicorn src.main:app --reload
-    ```
-
-    In another terminal, run the UI:
-    ```bash
-    streamlit run src/app.py
-    ```
-
-## Containerization (Optional)
-
-This project includes a `Dockerfile` to containerize the FastAPI application.
-
-1.  **Build the Docker image:**
-
-    ```bash
-    docker build -t shipment-delay-api .
-    ```
-
-2.  **Run the Docker container:**
-
-    ```bash
-    docker run -p 8000:8000 shipment-delay-api
-    ```
-
-Once the container is running, the API will be accessible at [http://localhost:8000](http://localhost:8000).
+MIT licensed. By [Kevin Y](https://www.kevinyy.com/).

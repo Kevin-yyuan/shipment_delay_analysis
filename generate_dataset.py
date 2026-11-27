@@ -3,6 +3,20 @@ import numpy as np
 import random
 from datetime import datetime, timedelta
 
+# Seeds, so every run writes the same files.
+SEED = 42
+random.seed(SEED)
+np.random.seed(SEED)
+
+# The planted delay signal (log-odds of arriving late). Long hauls, December
+# pickups, tight transit plans and some carriers are late more often.
+CARRIER_EFFECT = {"Carrier A": -0.6, "Carrier B": 0.0, "Carrier C": 0.5, "Carrier D": 1.0}
+
+def late_probability(distance, carrier, month, transit_days):
+    logit = (-1.3 + 0.0007 * (distance - 1500) + CARRIER_EFFECT[carrier]
+             + (0.9 if month == 12 else 0.0) + (0.7 if transit_days <= 2 else 0.0))
+    return 1 / (1 + np.exp(-logit))
+
 # Configuration
 NUM_HISTORICAL_ROWS = 1000
 NUM_UPCOMING_ROWS = 50
@@ -46,7 +60,12 @@ def generate_historical_data():
 
     actual_delivery_dates = []
     for i in range(NUM_HISTORICAL_ROWS):
-        delay = timedelta(days=random.choice([0, 0, 0, 1, 2, 3, -1]))
+        p_late = late_probability(data["Distance_Miles"][i], data["Carrier_Name"][i],
+                                  planned_pickup_dates[i].month, planned_transit_days[i])
+        if random.random() < p_late:
+            delay = timedelta(days=random.choice([1, 1, 2, 3]))
+        else:
+            delay = timedelta(days=random.choice([0, 0, 0, -1]))
         actual_delivery_dates.append(planned_delivery_dates[i] + delay)
     data["Actual_Delivery_Date"] = [d.strftime("%Y-%m-%d") for d in actual_delivery_dates]
 

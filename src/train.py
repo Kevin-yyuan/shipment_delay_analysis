@@ -1,10 +1,16 @@
+import json
+import os
+
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import make_pipeline
 import joblib
 import holidays
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import accuracy_score, precision_score, recall_score, roc_auc_score
 
 def train_model():
     """Trains the model and saves the model and encoder."""
@@ -48,19 +54,36 @@ def train_model():
     X = X.drop(columns=categorical_features)
     X = pd.concat([X, X_encoded], axis=1)
 
+    os.makedirs('models', exist_ok=True)
+
     # Save the training columns
     joblib.dump(X.columns.tolist(), 'models/training_columns.joblib')
 
     # Split data into training and testing sets
-    X_train, _, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
 
     # Train a Logistic Regression model
-    lr_model = LogisticRegression(max_iter=1000)
+    lr_model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
     lr_model.fit(X_train, y_train)
 
     # Train a Random Forest model
     rf_model = RandomForestClassifier(n_estimators=100, random_state=42)
     rf_model.fit(X_train, y_train)
+
+    # Evaluate on the held-out 20%, against a baseline that always says "on time"
+    baseline = DummyClassifier(strategy='most_frequent').fit(X_train, y_train)
+    metrics = {'test_rows': int(len(y_test)), 'late_rate': round(float(y.mean()), 3),
+               'baseline_accuracy': round(accuracy_score(y_test, baseline.predict(X_test)), 3)}
+    for name, model in (('logistic_regression', lr_model), ('random_forest', rf_model)):
+        p = model.predict_proba(X_test)[:, 1]
+        pred = (p > 0.5).astype(int)
+        metrics[name] = {'accuracy': round(accuracy_score(y_test, pred), 3),
+                         'roc_auc': round(roc_auc_score(y_test, p), 3),
+                         'precision': round(precision_score(y_test, pred, zero_division=0), 3),
+                         'recall': round(recall_score(y_test, pred, zero_division=0), 3)}
+    print(json.dumps(metrics, indent=2))
+    with open('models/metrics.json', 'w') as f:
+        json.dump(metrics, f, indent=2)
 
     # Save the models and encoder
     joblib.dump(lr_model, 'models/logistic_regression_model.joblib')
